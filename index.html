@@ -487,7 +487,16 @@
       mostrarCarregando();
 
       // 1) Credenciais preenchidas?
-      if (SUPABASE_URL.startsWith("https://ixpiyxfoxobenleofmtm.supabase.co") || SUPABASE_ANON_KEY.startsWith("sb_publishable_wfew3uy_bPc2UvbKuV2eTA_z6QD9pHH")) {
+      // A checagem procura o texto "COLE_AQUI" em qualquer ponto dos valores.
+      // Substitua SOMENTE o conteúdo entre aspas das duas constantes do topo.
+      const configuracaoPendente =
+        !SUPABASE_URL ||
+        !SUPABASE_ANON_KEY ||
+        SUPABASE_URL.includes("https://ixpiyxfoxobenleofmtm.supabase.co") ||
+        SUPABASE_ANON_KEY.includes("sb_publishable_wfew3uy_bPc2UvbKuV2eTA_z6QD9pHH") ||
+        !SUPABASE_URL.startsWith("https://");
+
+      if (configuracaoPendente) {
         mostrarErroConfiguracao();
         return;
       }

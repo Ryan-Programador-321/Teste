@@ -486,15 +486,14 @@
 
       mostrarCarregando();
 
-      // 1) Credenciais preenchidas?
-      // A checagem procura o texto "COLE_AQUI" em qualquer ponto dos valores.
-      // Substitua SOMENTE o conteúdo entre aspas das duas constantes do topo.
+      // 1) Credenciais no lugar?
+      // Validação por formato, sem depender de texto de exemplo:
+      // URL precisa ser https://<projeto>.supabase.co e a chave precisa ter tamanho de chave.
+      const urlLimpa = (SUPABASE_URL || "").trim();
+      const chaveLimpa = (SUPABASE_ANON_KEY || "").trim();
       const configuracaoPendente =
-        !SUPABASE_URL ||
-        !SUPABASE_ANON_KEY ||
-        SUPABASE_URL.includes("https://ixpiyxfoxobenleofmtm.supabase.co") ||
-        SUPABASE_ANON_KEY.includes("sb_publishable_wfew3uy_bPc2UvbKuV2eTA_z6QD9pHH") ||
-        !SUPABASE_URL.startsWith("https://");
+        !/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(urlLimpa) ||
+        chaveLimpa.length < 20;
 
       if (configuracaoPendente) {
         mostrarErroConfiguracao();

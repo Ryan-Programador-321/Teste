@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BarberHub</title>
+  <meta name="description" content="BarberHub: identificação automática da barbearia pelo endereço acessado." />
+  <style>
+    /* ============ Tokens de cor e medidas ============ */
+    :root {
+      --fundo: #0b0a09;
+      --cartao: #15110e;
+      --cartao-borda: rgba(212, 175, 55, 0.24);
+      --dourado: #d8b25a;
+      --cobre: #c07a4a;
+      --texto: #f5f0e6;
+      --texto-fraco: #a59c8d;
+      --linha: rgba(255, 255, 255, 0.08);
+      --ok: #4ade80;
+      --ok-fundo: rgba(74, 222, 128, 0.10);
+      --aviso: #fbbf24;
+      --aviso-fundo: rgba(251, 191, 36, 0.10);
+      --erro: #f87171;
+      --erro-fundo: rgba(248, 113, 113, 0.10);
+      --neutro-fundo: rgba(255, 255, 255, 0.06);
+      --raio: 20px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--texto);
+      background:
+        radial-gradient(900px 520px at 50% -10%, rgba(192, 122, 74, 0.22), transparent 62%),
+        radial-gradient(700px 520px at 110% 110%, rgba(216, 178, 90, 0.12), transparent 62%),
+        var(--fundo);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 18px 34px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ============ Marca ============ */
+    .marca {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .marca-icone {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, #2a2118, #16120e);
+      border: 1px solid var(--cartao-borda);
+      color: var(--dourado);
+    }
+    .marca-nome {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    .marca-nome span { color: var(--dourado); }
+    .marca-sub {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: var(--texto-fraco);
+      margin-top: 2px;
+    }
+
+    /* ============ Cartão central ============ */
+    .cartao {
+      width: 100%;
+      max-width: 460px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0)) , var(--cartao);
+      border: 1px solid var(--cartao-borda);
+      border-radius: var(--raio);
+      padding: 28px 24px;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      animation: surgir 0.35s ease both;
+    }
+    @keyframes surgir {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ============ Selo de status ============ */
+    .selo {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    .selo::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .selo-ok { color: var(--ok); background: var(--ok-fundo); }
+    .selo-aviso { color: var(--aviso); background: var(--aviso-fundo); }
+    .selo-erro { color: var(--erro); background: var(--erro-fundo); }
+    .selo-neutro { color: var(--texto-fraco); background: var(--neutro-fundo); }
+
+    .titulo {
+      margin: 0 0 6px;
+      font-size: 28px;
+      line-height: 1.15;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      overflow-wrap: anywhere;
+    }
+    .subtitulo {
+      margin: 0 0 20px;
+      font-size: 14px;
+      color: var(--texto-fraco);
+      line-height: 1.5;
+    }
+
+    /* ============ Lista de dados ============ */
+    .detalhes {
+      margin: 0 0 18px;
+      border: 1px solid var(--linha);
+      border-radius: 14px;
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0.18);
+    }
+    .linha {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 14px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--linha);
+    }
+    .linha:last-child { border-bottom: 0; }
+    .linha dt {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--texto-fraco);
+      white-space: nowrap;
+    }
+    .linha dd {
+      margin: 0;
+      font-size: 14px;
+      text-align: right;
+      overflow-wrap: anywhere;
+      color: var(--texto);
+    }
+    .mono {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 12.5px;
+    }
+
+    /* ============ Blocos de mensagem ============ */
+    .mensagem {
+      border-radius: 12px;
+      padding: 13px 14px;
+      font-size: 14px;
+      line-height: 1.5;
+      border: 1px solid transparent;
+      overflow-wrap: anywhere;
+    }
+    .mensagem code {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 13px;
+      color: var(--dourado);
+    }
+    .mensagem-ok { background: var(--ok-fundo); border-color: rgba(74, 222, 128, 0.25); color: #c7f9d6; }
+    .mensagem-aviso { background: var(--aviso-fundo); border-color: rgba(251, 191, 36, 0.25); color: #fde9b5; }
+    .mensagem-erro { background: var(--erro-fundo); border-color: rgba(248, 113, 113, 0.25); color: #fbd0d0; }
+    .mensagem-neutro { background: var(--neutro-fundo); border-color: var(--linha); color: #ddd6c8; }
+
+    /* ============ Carregando ============ */
+    .carregando {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      padding: 18px 0 6px;
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 3px solid rgba(216, 178, 90, 0.18);
+      border-top-color: var(--dourado);
+      animation: girar 0.9s linear infinite;
+    }
+    @keyframes girar { to { transform: rotate(360deg); } }
+    .carregando strong { font-size: 16px; }
+    .carregando span { font-size: 13px; color: var(--texto-fraco); }
+
+    /* ============ Rodapé ============ */
+    .rodape {
+      margin: 18px 0 0;
+      font-size: 12px;
+      color: var(--texto-fraco);
+      text-align: center;
+      max-width: 460px;
+      overflow-wrap: anywhere;
+    }
+    .rodape code {
+      color: var(--dourado);
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    /* ============ Telas maiores ============ */
+    @media (min-width: 640px) {
+      .cartao { padding: 34px 32px; }
+      .titulo { font-size: 32px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cabeçalho fixo da marca -->
+  <header class="marca">
+    <span class="marca-icone" aria-hidden="true">
+      <!-- Ícone de tesoura (navalha) simples -->
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="6" cy="6" r="3"></circle>
+        <circle cx="6" cy="18" r="3"></circle>
+        <line x1="8.5" y1="8.5" x2="20" y2="20"></line>
+        <line x1="8.5" y1="15.5" x2="20" y2="4"></line>
+      </svg>
+    </span>
+    <span>
+      <span class="marca-nome">Barber<span>Hub</span></span>
+      <span class="marca-sub">Identificação de barbearia</span>
+    </span>
+  </header>
+
+  <!-- Cartão onde todo o conteúdo dinâmico é inserido -->
+  <main class="cartao" id="cartao" aria-live="polite"></main>
+
+  <p class="rodape">Domínio detectado: <code id="dominioDetectado">verificando…</code></p>
+
+  <script type="module">
+    /* =========================================================================
+       BarberHub · etapa 1: identificação do domínio + consulta no Supabase
+       -------------------------------------------------------------------------
+       COMO CONFIGURAR
+       1. Substitua as duas constantes abaixo pelas credenciais do seu projeto
+          no Supabase (Project Settings > API).
+       2. Use SEMPRE a chave publicável (anon/public). NUNCA use a service_role.
+       3. A tabela "barbearias" precisa permitir leitura pública (policy de
+          SELECT para o papel anon) — ou, idealmente, uma policy que exponha
+          apenas as colunas id, nome, url, plano e status.
+       ========================================================================= */
+
+    // >>> ONDE INSERIR SUAS CREDENCIAIS <<<
+    const SUPABASE_URL = "COLE_AQUI_A_URL_DO_PROJETO";        // ex.: https://xxxxxxxx.supabase.co
+    const SUPABASE_ANON_KEY = "COLE_AQUI_SUA_CHAVE_PUBLICAVEL"; // chave "anon public"
+
+    // Biblioteca oficial do Supabase v2 (carregada via CDN, importada no momento da consulta)
+    const SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    // -------------------------------------------------------------------------
+    // Identificação do endereço acessado
+    // -------------------------------------------------------------------------
+    // hostname já vem sem protocolo e sem barra final, em minúsculas.
+    const hostAtual = window.location.hostname.toLowerCase();
+    // Caminho sem barra final (usado só no GitHub Pages, onde o hostname não
+    // inclui o nome do repositório).
+    const caminhoAtual = window.location.pathname.replace(/\/+$/, "");
+
+    /**
+     * Monta a lista de valores de "url" que podem corresponder ao endereço atual.
+     * Ordem: domínio puro primeiro; em GitHub Pages, também "usuario.github.io/repo".
+     */
+    function candidatosDeUrl() {
+      const lista = [hostAtual];
+
+      if (hostAtual.endsWith(".github.io") && caminhoAtual && caminhoAtual !== "/") {
+        const primeiroSegmento = caminhoAtual.split("/").filter(Boolean)[0];
+        if (primeiroSegmento) {
+          // Ex.: usuario.github.io/barberhub  ou  usuario.github.io/barberhub/pagina
+          lista.push(hostAtual + "/" + primeiroSegmento);
+        }
+        // Caminho completo como alternativa (caso o cadastro tenha o caminho inteiro)
+        lista.push(hostAtual + caminhoAtual);
+      }
+
+      // Remove duplicados mantendo a ordem
+      return [...new Set(lista)];
+    }
+
+    // -------------------------------------------------------------------------
+    // Utilitários de DOM
+    // -------------------------------------------------------------------------
+    const cartao = document.getElementById("cartao");
+    const dominioEl = document.getElementById("dominioDetectado");
+
+    /** Cria um elemento com classe e texto (sempre via textContent). */
+    function el(tag, classe, texto) {
+      const no = document.createElement(tag);
+      if (classe) no.className = classe;
+      if (texto !== undefined && texto !== null) no.textContent = String(texto);
+      return no;
+    }
+
+    /** Limpa o cartão antes de mostrar um novo estado. */
+    function limparCartao() {
+      while (cartao.firstChild) cartao.removeChild(cartao.firstChild);
+    }
+
+    /** Formata "ativa" -> "Ativa" para exibição. */
+    function capitalizar(valor) {
+      if (!valor) return "—";
+      return valor.charAt(0).toUpperCase() + valor.slice(1);
+    }
+
+    /** Monta a lista de detalhes (rótulo + valor) sem usar innerHTML. */
+    function montarDetalhes(itens) {
+      const dl = el("dl", "detalhes");
+      itens.forEach(({ rotulo, valor, mono }) => {
+        const linha = el("div", "linha");
+        linha.appendChild(el("dt", null, rotulo));
+        linha.appendChild(el("dd", mono ? "mono" : null, valor));
+        dl.appendChild(linha);
+      });
+      return dl;
+    }
+
+    /** Selo de status colorido. */
+    function selo(texto, tipo) {
+      return el("div", "selo selo-" + tipo, texto);
+    }
+
+    // -------------------------------------------------------------------------
+    // Estados da interface
+    // -------------------------------------------------------------------------
+    function mostrarCarregando() {
+      limparCartao();
+      const caixa = el("div", "carregando");
+      caixa.appendChild(el("div", "spinner"));
+      caixa.appendChild(el("strong", null, "Consultando cadastro…"));
+      caixa.appendChild(el("span", null, "Procurando a barbearia para " + hostAtual));
+      cartao.appendChild(caixa);
+    }
+
+    function mostrarAtiva(b) {
+      limparCartao();
+      cartao.appendChild(selo("Cadastro ativo", "ok"));
+      cartao.appendChild(el("h1", "titulo", b.nome));
+      cartao.appendChild(el("p", "subtitulo", "Barbearia identificada pelo endereço acessado."));
+      cartao.appendChild(montarDetalhes([
+        { rotulo: "Domínio", valor: b.url },
+        { rotulo: "Plano", valor: capitalizar(b.plano) },
+        { rotulo: "Status", valor: capitalizar(b.status) },
+        { rotulo: "ID", valor: b.id, mono: true }
+      ]));
+      cartao.appendChild(el("div", "mensagem mensagem-ok", "Tudo certo: a barbearia foi encontrada e está ativa."));
+    }
+
+    function mostrarBloqueada(b, motivo) {
+      limparCartao();
+      const texto = motivo === "suspensa" ? "Cadastro suspenso" : "Cadastro inadimplente";
+      cartao.appendChild(selo(texto, motivo === "suspensa" ? "erro" : "aviso"));
+      cartao.appendChild(el("h1", "titulo", b.nome));
+      cartao.appendChild(el("p", "subtitulo", "A barbearia foi encontrada neste endereço, mas o cadastro não está ativo."));
+      cartao.appendChild(montarDetalhes([
+        { rotulo: "Domínio", valor: b.url },
+        { rotulo: "Plano", valor: capitalizar(b.plano) },
+        { rotulo: "Status", valor: capitalizar(b.status) },
+        { rotulo: "ID", valor: b.id, mono: true }
+      ]));
+
+      if (motivo === "suspensa") {
+        cartao.appendChild(el("div", "mensagem mensagem-erro",
+          "Esta barbearia está suspensa. Fale com o suporte do BarberHub para reativar o acesso."));
+      } else {
+        cartao.appendChild(el("div", "mensagem mensagem-aviso",
+          "Esta barbearia está inadimplente. Regularize a assinatura para reativar o site."));
+      }
+    }
+
+    function mostrarNaoEncontrada() {
+      limparCartao();
+      cartao.appendChild(selo("Não encontrada", "neutro"));
+      cartao.appendChild(el("h1", "titulo", "Nenhuma barbearia neste endereço"));
+      cartao.appendChild(el("p", "subtitulo", "Não existe cadastro correspondente ao domínio abaixo na tabela barbearias."));
+
+      const caixa = el("div", "mensagem mensagem-neutro");
+      caixa.appendChild(document.createTextNode("Domínio detectado: "));
+      caixa.appendChild(el("code", null, hostAtual));
+      caixa.appendChild(document.createTextNode(". Confira se o campo url no banco tem exatamente esse endereço, sem https:// e sem barra final."));
+      cartao.appendChild(caixa);
+    }
+
+    function mostrarErroConfiguracao() {
+      limparCartao();
+      cartao.appendChild(selo("Configuração pendente", "aviso"));
+      cartao.appendChild(el("h1", "titulo", "Conexão com o Supabase não configurada"));
+      cartao.appendChild(el("p", "subtitulo", "As credenciais do projeto ainda não foram preenchidas."));
+      const caixa = el("div", "mensagem mensagem-aviso");
+      caixa.appendChild(document.createTextNode("Abra o index.html e preencha as constantes "));
+      caixa.appendChild(el("code", null, "SUPABASE_URL"));
+      caixa.appendChild(document.createTextNode(" e "));
+      caixa.appendChild(el("code", null, "SUPABASE_ANON_KEY"));
+      caixa.appendChild(document.createTextNode(" no início do script."));
+      cartao.appendChild(caixa);
+    }
+
+    function mostrarErroConsultando(error) {
+      limparCartao();
+      const permissao = ehErroDePermissao(error);
+      cartao.appendChild(selo(permissao ? "Acesso negado" : "Falha na consulta", "erro"));
+      cartao.appendChild(el("h1", "titulo", permissao ? "Sem permissão para ler os dados" : "Não foi possível consultar o cadastro"));
+      cartao.appendChild(el("p", "subtitulo", "Houve um problema ao falar com o banco de dados."));
+
+      const caixa = el("div", "mensagem mensagem-erro");
+      if (permissao) {
+        caixa.appendChild(document.createTextNode("A tabela "));
+        caixa.appendChild(el("code", null, "barbearias"));
+        caixa.appendChild(document.createTextNode(" precisa permitir leitura pública (policy de SELECT para o papel anon), expondo só as colunas públicas."));
+      } else {
+        caixa.appendChild(document.createTextNode("Confira a URL e a chave publicável do Supabase. Os detalhes técnicos ficaram no console do navegador."));
+      }
+      cartao.appendChild(caixa);
+
+      // Detalhes técnicos apenas no console
+      console.error("[BarberHub] Erro na consulta ao Supabase:", error);
+    }
+
+    /** Identifica se o erro é de permissão/RLS. */
+    function ehErroDePermissao(error) {
+      const codigo = String(error && error.code ? error.code : "");
+      const mensagem = String(error && error.message ? error.message : "").toLowerCase();
+      return (
+        codigo === "42501" ||
+        mensagem.includes("row-level security") ||
+        mensagem.includes("permission denied") ||
+        mensagem.includes("not allowed") ||
+        mensagem.includes("insufficient privilege")
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Consulta ao banco
+    // -------------------------------------------------------------------------
+    /**
+     * Procura a barbearia cujo campo url bate com o endereço atual.
+     * Tenta o domínio puro e, no GitHub Pages, também host + repositório.
+     * Retorna o registro ou null.
+     */
+    async function buscarBarbearia(supabase) {
+      for (const candidato of candidatosDeUrl()) {
+        const { data, error } = await supabase
+          .from("barbearias")
+          .select("id, nome, url, plano, status")
+          .eq("url", candidato)
+          .maybeSingle();
+
+        if (error) throw error;
+        if (data) return data;
+      }
+      return null;
+    }
+
+    // -------------------------------------------------------------------------
+    // Fluxo principal
+    // -------------------------------------------------------------------------
+    async function iniciar() {
+      // Mostra o endereço detectado no rodapé (com o caminho, quando houver)
+      dominioEl.textContent = hostAtual + (hostAtual.endsWith(".github.io") ? caminhoAtual : "");
+
+      mostrarCarregando();
+
+      // 1) Credenciais preenchidas?
+      if (SUPABASE_URL.startsWith("COLE_AQUI") || SUPABASE_ANON_KEY.startsWith("COLE_AQUI")) {
+        mostrarErroConfiguracao();
+        return;
+      }
+
+      try {
+        // 2) Carrega a biblioteca oficial do Supabase e cria o cliente
+        const { createClient } = await import(SUPABASE_CDN);
+        const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // 3) Consulta a barbearia correspondente ao domínio
+        const barbearia = await buscarBarbearia(supabase);
+
+        // 4) Decide qual estado exibir
+        if (!barbearia) {
+          mostrarNaoEncontrada();
+        } else if (barbearia.status === "suspensa") {
+          mostrarBloqueada(barbearia, "suspensa");
+        } else if (barbearia.status === "inadimplente") {
+          mostrarBloqueada(barbearia, "inadimplente");
+        } else {
+          mostrarAtiva(barbearia);
+        }
+      } catch (error) {
+        mostrarErroConsultando(error);
+      }
+    }
+
+    iniciar();
+  </script>
+</body>
+</html>

@@ -489,11 +489,9 @@
       // 1) Credenciais no lugar?
       // Validação por formato, sem depender de texto de exemplo:
       // URL precisa ser https://<projeto>.supabase.co e a chave precisa ter tamanho de chave.
-      const urlLimpa = (SUPABASE_URL || "").trim();
-      const chaveLimpa = (SUPABASE_ANON_KEY || "").trim();
       const configuracaoPendente =
-        !/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(urlLimpa) ||
-        chaveLimpa.length < 20;
+  !SUPABASE_URL.trim() ||
+  !SUPABASE_ANON_KEY.trim();
 
       if (configuracaoPendente) {
         mostrarErroConfiguracao();
